@@ -1,12 +1,12 @@
-import { t, setLang, lang, detectLang } from './i18n.js?v=13';
-import { icon } from './icons.js?v=13';
-import { isOpenAt, parseOpeningHours } from './hours.js?v=13';
+import { t, setLang, lang, detectLang } from './i18n.js?v=14';
+import { icon } from './icons.js?v=14';
+import { isOpenAt, parseOpeningHours } from './hours.js?v=14';
 import {
   CATEGORIES, buildOverpassQuery, fetchOverpass, saveArea, savedArea, toPlaces, placeName, placePhone, placeWebsite,
   displayName, placeStreet, nearStreet, cachedNearStreet, streetsFor,
   placeAddress, placeServices, placeFacts, searchPlaces, formatDistance, directionsUrl, osmUrl, distanceMeters,
-} from './data.js?v=13';
-import { fetchRoute, stepText, stepIcon, formatDuration } from './route.js?v=13';
+} from './data.js?v=14';
+import { fetchRoute, stepText, stepIcon, formatDuration } from './route.js?v=14';
 
 const $ = (sel) => document.querySelector(sel);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

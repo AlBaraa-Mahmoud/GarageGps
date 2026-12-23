@@ -88,7 +88,7 @@ export async function fetchOverpass(query, { signal } = {}) {
     for (const url of OVERPASS_ENDPOINTS) {
       if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
       try {
-        const res = await fetchWithTimeout(url, { method: 'POST', body: new URLSearchParams({ data: query }), signal }, 15000);
+        const res = await fetchWithTimeout(url, { method: 'POST', body: new URLSearchParams({ data: query }), signal }, 28000);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const json = await res.json();
         if (!json || !Array.isArray(json.elements)) throw new Error('Bad response');
