@@ -42,6 +42,8 @@ python3 -m http.server 5173   # or: npm start
 
 Open http://localhost:5173. Browsers only share your location on `https://` or `localhost`.
 
+To see the app at phone widths (360, 390, 414 px), open `dev/phones.html` on the live site or locally.
+
 Run the tests (Node 18+):
 
 ```bash
@@ -59,6 +61,7 @@ assets/js/hours.js      Small opening_hours parser (open now / weekly table)
 assets/js/i18n.js       English and Arabic strings
 assets/js/icons.js      Line icons
 sw.js                   Service worker for the app shell
+dev/phones.html         Phone-width preview (360/390/414)
 tests/                  Node tests for hours and data helpers
 ```
 
