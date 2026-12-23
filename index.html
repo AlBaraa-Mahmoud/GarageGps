@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>GarageGPS · Garages and car services near you</title>
+  <meta name="description" content="Find the nearest car repair shops, tyres, parts, car wash, fuel, EV charging and parking around you, with directions and call buttons. Free, from OpenStreetMap data.">
+  <meta name="theme-color" content="#0f1115" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f6f4f1" media="(prefers-color-scheme: light)">
+  <meta property="og:title" content="GarageGPS">
+  <meta property="og:description" content="Garages and car services near you, on a map and a list sorted by distance.">
+  <meta property="og:type" content="website">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body>
+  <div class="app" id="app">
+    <div id="map" class="map" role="region" aria-label="Map"></div>
+
+    <header class="topbar" id="topbar">
+      <div class="topbar-row">
+        <a class="brand" href="./" aria-label="GarageGPS home">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 32 32" width="28" height="28"><path d="M16 3c-5.5 0-10 4.3-10 9.7C6 20 16 29 16 29s10-9 10-16.3C26 7.3 21.5 3 16 3z" fill="var(--accent)"/><path d="M11.5 14.5h9M12.5 14.5l1.2-3.2c.2-.5.6-.8 1.1-.8h2.4c.5 0 .9.3 1.1.8l1.2 3.2M12 14.5v2.5M20 14.5v2.5" stroke="#fff" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg>
+          </span>
+          <span class="brand-name">Garage<b>GPS</b></span>
+        </a>
+        <form class="search" id="searchForm" role="search" autocomplete="off">
+          <span class="search-ico" data-icon="search"></span>
+          <input id="searchInput" type="search" enterkeyhint="search" aria-label="Search">
+          <button type="button" class="search-clear" id="searchClear" aria-label="Clear" hidden data-icon="close"></button>
+        </form>
+        <button class="pill lang" id="langBtn" type="button"></button>
+      </div>
+      <div class="search-results" id="searchResults" role="listbox" hidden></div>
+      <div class="chips" id="chips" role="tablist" aria-label="Categories"></div>
+    </header>
+
+    <button class="float-pill search-area" id="searchAreaBtn" type="button" hidden></button>
+    <button class="fab" id="recenterBtn" type="button" data-icon="locate"></button>
+
+    <section class="sheet" id="sheet" data-state="peek" aria-labelledby="sheetTitle">
+      <div class="sheet-grab" id="sheetGrab">
+        <div class="handle" aria-hidden="true"></div>
+        <div class="sheet-head">
+          <div class="sheet-titles">
+            <h2 id="sheetTitle"></h2>
+            <p id="sheetSub"></p>
+          </div>
+          <label class="radius">
+            <span class="sr-only" id="radiusLabel"></span>
+            <select id="radiusSelect" aria-labelledby="radiusLabel">
+              <option value="2000">2 km</option>
+              <option value="5000" selected>5 km</option>
+              <option value="10000">10 km</option>
+              <option value="20000">20 km</option>
+            </select>
+          </label>
+        </div>
+      </div>
+      <div class="sheet-body" id="sheetBody">
+        <div class="state" id="stateBox" hidden></div>
+        <ul class="list" id="list"></ul>
+        <p class="data-note" id="dataNote"></p>
+      </div>
+      <article class="detail" id="detail" hidden></article>
+    </section>
+
+    <div class="intro" id="intro">
+      <div class="intro-card">
+        <div class="intro-anim" aria-hidden="true">
+          <span class="ring r1"></span><span class="ring r2"></span><span class="ring r3"></span>
+          <svg class="intro-pin" viewBox="0 0 32 32" width="64" height="64"><path d="M16 3c-5.5 0-10 4.3-10 9.7C6 20 16 29 16 29s10-9 10-16.3C26 7.3 21.5 3 16 3z" fill="var(--accent)"/><path d="M11.5 14.5h9M12.5 14.5l1.2-3.2c.2-.5.6-.8 1.1-.8h2.4c.5 0 .9.3 1.1.8l1.2 3.2M12 14.5v2.5M20 14.5v2.5" stroke="#fff" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg>
+        </div>
+        <h1 id="introTitle"></h1>
+        <p id="introBody"></p>
+        <p class="intro-msg" id="introMsg" role="alert" hidden></p>
+        <button class="btn primary big" id="introLocate" type="button"></button>
+        <button class="btn ghost big" id="introSearch" type="button"></button>
+        <button class="link-btn" id="introLang" type="button"></button>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </div>
+
+  <script src="vendor/leaflet/leaflet.js"></script>
+  <script type="module" src="assets/js/app.js"></script>
+  <noscript><p style="padding:24px;font-family:sans-serif">GarageGPS needs JavaScript to show the map.</p></noscript>
+</body>
+</html>
