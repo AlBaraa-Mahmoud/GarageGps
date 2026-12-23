@@ -1,0 +1,72 @@
+# GarageGPS
+
+Find the nearest garages and car services around you, on a map and in a list sorted by distance.
+A mobile-first web app that works in any phone browser and can be added to the home screen like an app.
+
+**Live:** https://albaraa-mahmoud.github.io/GarageGps/
+
+## What it does
+
+- **Your location or a search.** Tap *Use my location*, or search for any city, area or street.
+- **Seven kinds of places:** repair shops, tyres, car parts, car wash, fuel stations, EV charging and parking garages, with a filter chip for each.
+- **Map and list together.** Places within 2, 5, 10 or 20 km, closest first, with distance and an *Open now* badge when the hours are listed.
+- **Place details:** the services the place lists (oil change, brakes, tyres, diagnostics…), fuel types, EV sockets, opening hours for the week, address, phone, website and parking facts.
+- **One-tap actions:** directions (opens Google Maps), call, website and share.
+- **Search this area** after you move the map.
+- **Shareable links:** the address bar keeps the area and the open place, so a shared link opens the same place.
+- **English and Arabic** with full right-to-left layout, plus light and dark themes that follow the phone.
+- **Installable** (web app manifest + service worker for the app shell).
+
+## Real data only
+
+Every place comes live from [OpenStreetMap](https://www.openstreetmap.org/) through the Overpass API.
+The app never invents places, services or opening hours: if the map doesn't list a service or hours, the app says so.
+Opening hours it can't read are shown as written instead of guessing *open* or *closed*.
+
+| Need | Service | Key needed |
+| --- | --- | --- |
+| Places | [Overpass API](https://overpass-api.de/) (with two fallback servers) | No |
+| City / area search | [Nominatim](https://nominatim.org/) | No |
+| Map | [Leaflet](https://leafletjs.com/) 1.9.4 (bundled in `vendor/`) | No |
+| Map tiles | [CARTO basemaps](https://carto.com/basemaps) | No |
+
+## Run it locally
+
+It's a static site with no build step.
+
+```bash
+git clone https://github.com/AlBaraa-Mahmoud/GarageGps.git
+cd GarageGps
+python3 -m http.server 5173   # or: npm start
+```
+
+Open http://localhost:5173. Browsers only share your location on `https://` or `localhost`.
+
+Run the tests (Node 18+):
+
+```bash
+npm test
+```
+
+## Project layout
+
+```
+index.html              App shell
+assets/css/app.css      Mobile-first styles, RTL and dark mode
+assets/js/app.js        Map, list, bottom sheet, details, search, URL state
+assets/js/data.js       Categories, Overpass/Nominatim calls, tag → services
+assets/js/hours.js      Small opening_hours parser (open now / weekly table)
+assets/js/i18n.js       English and Arabic strings
+assets/js/icons.js      Line icons
+sw.js                   Service worker for the app shell
+tests/                  Node tests for hours and data helpers
+```
+
+## Deploy
+
+GitHub Pages serves the `master` branch root as is (`.nojekyll` is included).
+
+## Credits
+
+Map data © OpenStreetMap contributors (ODbL). Tiles © CARTO. Icons adapted from Lucide (ISC).
+Listings can be incomplete, so call ahead before you go.
