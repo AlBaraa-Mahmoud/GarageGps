@@ -28,19 +28,11 @@ const state = {
 
 // ---------------------------------------------------------------- Map
 const map = L.map('map', { zoomControl: false, attributionControl: true, tap: true }).setView([CAIRO.lat, CAIRO.lon], 12);
-const dark = window.matchMedia('(prefers-color-scheme: dark)');
-let tiles;
-function setTiles() {
-  if (tiles) tiles.remove();
-  const style = dark.matches ? 'dark_all' : 'rastertiles/voyager';
-  tiles = L.tileLayer(`https://{s}.basemaps.cartocdn.com/${style}/{z}/{x}/{y}{r}.png`, {
-    subdomains: 'abcd',
-    maxZoom: 20,
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
-  }).addTo(map);
-}
-setTiles();
-dark.addEventListener?.('change', setTiles);
+// OpenStreetMap's own tiles (no key). Dark mode recolours them with a CSS filter.
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  maxZoom: 19,
+  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+}).addTo(map);
 
 const markerLayer = L.layerGroup().addTo(map);
 let programmaticUntil = 0; // moves before this time come from the app, not the user
@@ -239,10 +231,11 @@ function renderList(list) {
   $('#list').innerHTML = list.map((p, i) => {
     const name = placeName(p, lang());
     const svc = placeServices(p, lang()).services.slice(0, 2).join(' · ');
+    const shown = name || t('unnamed');
     return `<li><button class="card ${state.selected?.key === p.key ? 'is-active' : ''}" type="button" data-key="${p.key}" style="--c:${p.category.color};--i:${Math.min(i, 14)}">
       <span class="card-ico">${icon(p.category.icon, 22)}</span>
       <span class="card-main">
-        <span class="card-name ${name ? '' : 'unnamed'}">${esc(name || `${catLabel(p.category)} · ${t('unnamed')}`)}</span>
+        <span class="card-name ${name ? '' : 'unnamed'}">${esc(shown)}</span>
         <span class="card-meta"><span>${esc(catLabel(p.category))}</span>${openBadge(p.tags)}${svc ? `<span class="sep"></span><span>${esc(svc)}</span>` : ''}</span>
       </span>
       <span class="card-dist">${esc(formatDistance(p.distance, t))}</span>
@@ -413,10 +406,13 @@ function locate({ fromIntro = false } = {}) {
   if (!state.origin) { state.status = 'locating'; renderResults(); }
   const btn = $('#introLocate');
   btn.disabled = true;
+  btn.innerHTML = `<span class="radar" style="border-color:#fff;border-top-color:transparent"></span><span>${esc(t('locating'))}</span>`;
+  const resetBtn = () => { btn.innerHTML = `${icon('locate', 20)}<span>${esc(t('useLocation'))}</span>`; };
   navigator.geolocation.getCurrentPosition(
     (pos) => {
       fab.classList.remove('is-busy');
       btn.disabled = false;
+      resetBtn();
       state.me = { lat: pos.coords.latitude, lon: pos.coords.longitude };
       drawMe();
       hideIntro();
@@ -426,6 +422,7 @@ function locate({ fromIntro = false } = {}) {
     (err) => {
       fab.classList.remove('is-busy');
       btn.disabled = false;
+      resetBtn();
       if (state.status === 'locating') { state.status = 'idle'; renderResults(); }
       onGeoFail(err, fromIntro);
     },
@@ -551,7 +548,7 @@ function openDetail(p) {
     </div>
     <div class="detail-scroll">
       <span class="d-cat" style="--c:${p.category.color}">${icon(p.category.icon, 16, 2.4)}${esc(catLabel(p.category))}</span>
-      <h2 class="d-name">${esc(name || `${catLabel(p.category)} · ${t('unnamed')}`)}</h2>
+      <h2 class="d-name">${esc(name || t('unnamed'))}</h2>
       <div class="d-meta"><strong>${esc(formatDistance(p.distance, t))}</strong>${openBadge(p.tags) ? `<span class="sep"></span>${openBadge(p.tags)}` : ''}${addr ? `<span class="sep"></span><span>${esc(addr)}</span>` : ''}</div>
       <div class="d-actions">
         <a class="act primary" href="${directionsUrl(p)}" target="_blank" rel="noopener">${icon('nav', 20)}<span>${esc(t('directions'))}</span></a>

@@ -28,7 +28,7 @@ Opening hours it can't read are shown as written instead of guessing *open* or *
 | Places | [Overpass API](https://overpass-api.de/) (with two fallback servers) | No |
 | City / area search | [Nominatim](https://nominatim.org/) | No |
 | Map | [Leaflet](https://leafletjs.com/) 1.9.4 (bundled in `vendor/`) | No |
-| Map tiles | [CARTO basemaps](https://carto.com/basemaps) | No |
+| Map tiles | [OpenStreetMap tiles](https://operations.osmfoundation.org/policies/tiles/) | No |
 
 ## Run it locally
 
@@ -64,9 +64,9 @@ tests/                  Node tests for hours and data helpers
 
 ## Deploy
 
-GitHub Pages serves the `master` branch root as is (`.nojekyll` is included).
+GitHub Pages serves the `gh-pages` branch, which mirrors `master` (`.nojekyll` is included). To deploy: `git push origin master:gh-pages`.
 
 ## Credits
 
-Map data © OpenStreetMap contributors (ODbL). Tiles © CARTO. Icons adapted from Lucide (ISC).
+Map data © OpenStreetMap contributors (ODbL). Icons adapted from Lucide (ISC).
 Listings can be incomplete, so call ahead before you go.

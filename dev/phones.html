@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GarageGPS · phone-size preview</title>
+  <meta name="robots" content="noindex">
+  <style>
+    body { margin: 0; font-family: system-ui, sans-serif; background: #e9e6e1; }
+    nav { display: flex; gap: 8px; padding: 10px; flex-wrap: wrap; }
+    nav a { padding: 6px 12px; border-radius: 8px; background: #fff; color: #16181d; text-decoration: none; font-weight: 600; }
+    nav a.on { background: #16181d; color: #fff; }
+    iframe { display: block; margin: 0 10px 20px; border: 1px solid #0002; border-radius: 18px; background: #fff; }
+  </style>
+</head>
+<body>
+  <!-- Dev tool: shows the app at common phone widths. ?w=360&h=780 sets the size; anything after # is passed to the app. -->
+  <nav id="nav"></nav>
+  <iframe id="f" title="GarageGPS preview" allow="geolocation"></iframe>
+  <script>
+    const q = new URLSearchParams(location.search);
+    const w = Number(q.get('w')) || 390;
+    const h = Number(q.get('h')) || 800;
+    const f = document.getElementById('f');
+    f.width = w; f.height = h;
+    f.src = '../' + location.hash;
+    document.getElementById('nav').innerHTML = [360, 390, 414].map((x) => `<a class="${x === w ? 'on' : ''}" href="?w=${x}&h=${h}${location.hash}">${x}px</a>`).join('');
+  </script>
+</body>
+</html>
