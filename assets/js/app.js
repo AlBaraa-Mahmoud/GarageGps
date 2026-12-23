@@ -1,12 +1,12 @@
-import { t, setLang, lang, detectLang } from './i18n.js?v=9';
-import { icon } from './icons.js?v=9';
-import { isOpenAt, parseOpeningHours } from './hours.js?v=9';
+import { t, setLang, lang, detectLang } from './i18n.js?v=10';
+import { icon } from './icons.js?v=10';
+import { isOpenAt, parseOpeningHours } from './hours.js?v=10';
 import {
   CATEGORIES, buildOverpassQuery, fetchOverpass, toPlaces, placeName, placePhone, placeWebsite,
   displayName, placeStreet, nearStreet, cachedNearStreet, streetsFor,
   placeAddress, placeServices, placeFacts, searchPlaces, formatDistance, directionsUrl, osmUrl, distanceMeters,
-} from './data.js?v=9';
-import { fetchRoute, stepText, stepIcon, formatDuration } from './route.js?v=9';
+} from './data.js?v=10';
+import { fetchRoute, stepText, stepIcon, formatDuration } from './route.js?v=10';
 
 const $ = (sel) => document.querySelector(sel);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -515,9 +515,18 @@ async function runSearch(q) {
   }
 }
 
+// Let typed text keep its own direction, so a Latin place name isn't cut off in Arabic and the other way round.
+function fitSearchDir() {
+  const el = $('#searchInput');
+  const m = el.value.match(/[A-Za-z\u0590-\u08FF]/);
+  if (!m) el.removeAttribute('dir');
+  else el.dir = /[A-Za-z]/.test(m[0]) ? 'ltr' : 'rtl';
+}
+
 function choose(r) {
   $('#searchResults').hidden = true;
   $('#searchInput').value = r.short;
+  fitSearchDir();
   $('#searchClear').hidden = false;
   $('#searchInput').blur();
   hideIntro();
@@ -527,11 +536,13 @@ function choose(r) {
 
 $('#searchForm').addEventListener('submit', (e) => { e.preventDefault(); runSearch($('#searchInput').value); });
 $('#searchInput').addEventListener('input', (e) => {
+  fitSearchDir();
   $('#searchClear').hidden = !e.target.value;
   if (!e.target.value) $('#searchResults').hidden = true;
 });
 $('#searchClear').addEventListener('click', () => {
   $('#searchInput').value = '';
+  fitSearchDir();
   $('#searchClear').hidden = true;
   $('#searchResults').hidden = true;
   $('#searchInput').focus();
@@ -909,7 +920,7 @@ async function boot() {
     $('#radiusSelect').value = String(fromHash.r);
     state.pendingPlaceKey = fromHash.p;
     setOrigin(fromHash.lat, fromHash.lon, fromHash.q || (lang() === 'ar' ? 'المكان ده' : 'this spot'), false);
-    if (fromHash.q) { $('#searchInput').value = fromHash.q; $('#searchClear').hidden = false; }
+    if (fromHash.q) { $('#searchInput').value = fromHash.q; fitSearchDir(); $('#searchClear').hidden = false; }
     load();
     return;
   }
