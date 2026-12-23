@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>Overpass check</title>
+<style>body{font:14px/1.5 monospace;padding:16px}</style></head>
+<body><h1>Overpass check</h1><pre id="out"></pre>
+<script type="module">
+import { OVERPASS_ENDPOINTS, buildOverpassQuery } from '../assets/js/data.js?v=ping';
+const out = document.getElementById('out');
+const q = buildOverpassQuery(30.05212, 31.34220, 2000);
+for (const url of OVERPASS_ENDPOINTS) {
+  for (const method of ['GET', 'POST']) {
+    const t0 = performance.now();
+    let line;
+    try {
+      const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), 30000);
+      const res = method === 'GET'
+        ? await fetch(url + '?data=' + encodeURIComponent(q), { signal: ctl.signal })
+        : await fetch(url, { method: 'POST', body: new URLSearchParams({ data: q }), signal: ctl.signal });
+      const text = await res.text(); clearTimeout(timer);
+      let n = '-'; try { n = JSON.parse(text).elements.length; } catch {}
+      line = `${res.status} elements=${n}`;
+    } catch (e) { line = 'ERR ' + e.name + ' ' + e.message; }
+    out.textContent += `${method} ${new URL(url).host}: ${line} in ${Math.round(performance.now() - t0)} ms\n`;
+  }
+}
+out.textContent += 'done\n';
+</script></body></html>
