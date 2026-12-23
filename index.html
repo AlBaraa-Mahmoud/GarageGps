@@ -3,20 +3,67 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>GarageGPS · Garages and car services near you</title>
-  <meta name="description" content="Find the nearest car repair shops, tyres, parts, car wash, fuel, EV charging and parking around you, with directions and call buttons. Free, from OpenStreetMap data.">
+  <title>GarageGPS · Find garages and car services near you | أقرب جراج ليك</title>
+  <meta name="description" content="Find the nearest garages, repair shops, tyres, car parts, car wash, fuel stations, EV charging and parking around you, with directions inside the app. Free, in English and Arabic.">
+  <meta name="keywords" content="garage near me, car repair near me, mechanic, tyre shop, car parts, car wash, gas station, fuel, EV charging, parking, directions, Cairo, Egypt, جراج, ورشة صيانة, ميكانيكي, كاوتش, قطع غيار, مغسلة عربيات, بنزينة, شحن كهربا, ركنة, أقرب جراج">
+  <meta name="author" content="Albaraa Mahmoud">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <link rel="canonical" href="https://albaraa-mahmoud.github.io/GarageGps/">
+  <link rel="alternate" hreflang="en" href="https://albaraa-mahmoud.github.io/GarageGps/?lang=en">
+  <link rel="alternate" hreflang="ar" href="https://albaraa-mahmoud.github.io/GarageGps/?lang=ar">
+  <link rel="alternate" hreflang="x-default" href="https://albaraa-mahmoud.github.io/GarageGps/">
   <meta name="theme-color" content="#0f1115" media="(prefers-color-scheme: dark)">
   <meta name="theme-color" content="#f6f4f1" media="(prefers-color-scheme: light)">
-  <meta property="og:title" content="GarageGPS">
-  <meta property="og:description" content="Garages and car services near you, on a map and a list sorted by distance.">
+  <meta name="application-name" content="GarageGPS">
+  <meta name="apple-mobile-web-app-title" content="GarageGPS">
+
+  <!-- Link previews (WhatsApp, Facebook, LinkedIn, X, Telegram, Slack) -->
   <meta property="og:type" content="website">
+  <meta property="og:site_name" content="GarageGPS">
+  <meta property="og:url" content="https://albaraa-mahmoud.github.io/GarageGps/">
+  <meta property="og:title" content="GarageGPS · Find garages and car services near you">
+  <meta property="og:description" content="Repair shops, tyres, parts, car wash, fuel, EV charging and parking on one map, with directions inside the app. Free, in English and Arabic.">
+  <meta property="og:image" content="https://albaraa-mahmoud.github.io/GarageGps/og-image.png">
+  <meta property="og:image:secure_url" content="https://albaraa-mahmoud.github.io/GarageGps/og-image.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="GarageGPS showing garages and a driving route on a map of Nasr City, Cairo">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:locale:alternate" content="ar_EG">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="GarageGPS · Find garages and car services near you">
+  <meta name="twitter:description" content="Repair shops, tyres, parts, car wash, fuel, EV charging and parking on one map, with directions inside the app.">
+  <meta name="twitter:image" content="https://albaraa-mahmoud.github.io/GarageGps/og-image.png">
+  <meta name="twitter:image:alt" content="GarageGPS showing garages and a driving route on a map of Nasr City, Cairo">
+
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="icon" href="favicon.ico" sizes="any">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "GarageGPS",
+    "alternateName": "أقرب جراج ليك",
+    "url": "https://albaraa-mahmoud.github.io/GarageGps/",
+    "description": "Find the nearest garages, repair shops, tyres, car parts, car wash, fuel stations, EV charging and parking around you, with directions inside the app.",
+    "applicationCategory": "TravelApplication",
+    "operatingSystem": "Any (web browser)",
+    "inLanguage": ["en", "ar"],
+    "image": "https://albaraa-mahmoud.github.io/GarageGps/og-image.png",
+    "isAccessibleForFree": true,
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "author": { "@type": "Person", "name": "Albaraa Mahmoud", "url": "https://github.com/AlBaraa-Mahmoud" }
+  }
+  </script>
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
-  <link rel="stylesheet" href="assets/css/app.css?v=10">
+  <link rel="stylesheet" href="assets/css/app.css?v=11">
 </head>
 <body>
   <div class="app" id="app">
@@ -91,7 +138,7 @@
   </div>
 
   <script src="vendor/leaflet/leaflet.js"></script>
-  <script type="module" src="assets/js/app.js?v=10"></script>
+  <script type="module" src="assets/js/app.js?v=11"></script>
   <noscript><p style="padding:24px;font-family:sans-serif">GarageGPS needs JavaScript to show the map.</p></noscript>
 </body>
 </html>

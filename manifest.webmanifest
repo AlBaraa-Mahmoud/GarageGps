@@ -1,16 +1,41 @@
 {
   "name": "GarageGPS",
   "short_name": "GarageGPS",
-  "description": "Garages and car services near you: repair, tyres, parts, car wash, fuel, EV charging and parking.",
+  "description": "Find the nearest garages, repair shops, tyres, car parts, car wash, fuel, EV charging and parking, with directions inside the app. English and Arabic.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#0f1115",
   "theme_color": "#0f1115",
   "icons": [
-    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
-    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml" }
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ],
+  "id": "./",
+  "lang": "en",
+  "dir": "auto",
+  "categories": [
+    "navigation",
+    "travel",
+    "utilities"
   ]
 }

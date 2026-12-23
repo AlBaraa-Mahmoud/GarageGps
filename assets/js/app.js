@@ -1,12 +1,12 @@
-import { t, setLang, lang, detectLang } from './i18n.js?v=10';
-import { icon } from './icons.js?v=10';
-import { isOpenAt, parseOpeningHours } from './hours.js?v=10';
+import { t, setLang, lang, detectLang } from './i18n.js?v=11';
+import { icon } from './icons.js?v=11';
+import { isOpenAt, parseOpeningHours } from './hours.js?v=11';
 import {
   CATEGORIES, buildOverpassQuery, fetchOverpass, toPlaces, placeName, placePhone, placeWebsite,
   displayName, placeStreet, nearStreet, cachedNearStreet, streetsFor,
   placeAddress, placeServices, placeFacts, searchPlaces, formatDistance, directionsUrl, osmUrl, distanceMeters,
-} from './data.js?v=10';
-import { fetchRoute, stepText, stepIcon, formatDuration } from './route.js?v=10';
+} from './data.js?v=11';
+import { fetchRoute, stepText, stepIcon, formatDuration } from './route.js?v=11';
 
 const $ = (sel) => document.querySelector(sel);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -98,6 +98,7 @@ function renderStatic() {
     if (!el.dataset.iconDone) { el.innerHTML = icon(el.dataset.icon, 20); el.dataset.iconDone = '1'; }
   });
   document.title = `GarageGPS · ${t('tagline')}`;
+  document.querySelector('meta[name=description]')?.setAttribute('content', t('metaDesc'));
 }
 
 // ---------------------------------------------------------------- Chips

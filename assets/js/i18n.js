@@ -5,6 +5,7 @@ export const STRINGS = {
   en: {
     appName: 'GarageGPS',
     tagline: 'Garages and car services near you',
+    metaDesc: 'Find the nearest garages, repair shops, tyres, car parts, car wash, fuel stations, EV charging and parking around you, with directions inside the app. Free, in English and Arabic.',
     introTitle: 'Find the nearest garage, fast',
     introBody: 'Repair shops, tyres, parts, car wash, fuel, EV charging and parking around you, from open map data.',
     useLocation: 'Use my location',
@@ -90,6 +91,7 @@ export const STRINGS = {
   ar: {
     appName: 'GarageGPS',
     tagline: 'الجراجات وخدمات العربيات اللي حواليك',
+    metaDesc: 'اعرف أقرب جراج وورشة صيانة وكاوتش وقطع غيار ومغسلة وبنزينة وشحن كهربا وركنة حواليك، مع الاتجاهات جوه الأبلكيشن. مجاني وبالعربي والإنجليزي.',
     introTitle: 'اعرف أقرب جراج ليك بسرعة',
     introBody: 'ورش صيانة، كاوتش، قطع غيار، غسيل، بنزينات، شحن كهربا وجراجات حواليك، من بيانات خرايط مفتوحة.',
     useLocation: 'استخدم موقعي',
@@ -177,6 +179,9 @@ export const STRINGS = {
 let current = 'en';
 
 export function detectLang() {
+  // A link like ?lang=ar opens the app in that language, so an Arabic link can be shared.
+  const asked = new URLSearchParams(location.search).get('lang');
+  if (asked === 'en' || asked === 'ar') return asked;
   const saved = localStorage.getItem('garagegps.lang');
   if (saved === 'en' || saved === 'ar') return saved;
   const nav = (navigator.languages && navigator.languages[0]) || navigator.language || 'en';
