@@ -12,7 +12,7 @@ Free, no sign-up, in English and Arabic.
 ### [▶ Try it now](https://albaraa-mahmoud.github.io/GarageGps/) · [جرّبه بالعربي](https://albaraa-mahmoud.github.io/GarageGps/?lang=ar)
 
 ![Works on any phone](https://img.shields.io/badge/works%20on-any%20phone%20browser-ff5e1a)
-![English and Arabic](https://img.shields.io/badge/language-English%20%7C%20%D8%A7%D9%84%D8%B9%D8%B1%D8%A8%D9%8A%D8%A9-16181d)
+![English and Arabic](https://img.shields.io/badge/language-English%20%7C%20Arabic-16181d)
 ![Data](https://img.shields.io/badge/data-OpenStreetMap-7ebc6f)
 ![No build step](https://img.shields.io/badge/build-none%2C%20vanilla%20JS-2b8cff)
 
