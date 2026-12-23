@@ -25,7 +25,7 @@ Opening hours it can't read are shown as written instead of guessing *open* or *
 
 | Need | Service | Key needed |
 | --- | --- | --- |
-| Places | [Overpass API](https://overpass-api.de/) (with two fallback servers) | No |
+| Places | [Overpass API](https://overpass-api.de/) (with three fallback servers and a retry) | No |
 | City / area search | [Nominatim](https://nominatim.org/) | No |
 | Map | [Leaflet](https://leafletjs.com/) 1.9.4 (bundled in `vendor/`) | No |
 | Map tiles | [OpenStreetMap tiles](https://operations.osmfoundation.org/policies/tiles/) | No |

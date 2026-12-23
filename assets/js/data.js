@@ -21,6 +21,7 @@ export const OVERPASS_ENDPOINTS = [
   'https://overpass-api.de/api/interpreter',
   'https://overpass.private.coffee/api/interpreter',
   'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
+  'https://overpass.kumi.systems/api/interpreter',
 ];
 
 export function buildOverpassQuery(lat, lon, radius) {
@@ -42,25 +43,45 @@ export function buildOverpassQuery(lat, lon, radius) {
 out center tags;`;
 }
 
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * Run an Overpass query. Public servers are busy at times, so this tries each
+ * server, then waits and tries them all once more. Answers are kept for the
+ * session so moving back and forth doesn't ask again.
+ */
 export async function fetchOverpass(query, { signal } = {}) {
+  const cacheKey = `garagegps.q.${hash(query)}`;
+  try {
+    const hit = sessionStorage.getItem(cacheKey);
+    if (hit) return JSON.parse(hit);
+  } catch { /* storage unavailable */ }
+
   let lastError;
-  for (const url of OVERPASS_ENDPOINTS) {
-    try {
-      const res = await fetch(url, {
-        method: 'POST',
-        body: new URLSearchParams({ data: query }),
-        signal,
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const json = await res.json();
-      if (!json || !Array.isArray(json.elements)) throw new Error('Bad response');
-      return json.elements;
-    } catch (err) {
-      if (err.name === 'AbortError') throw err;
-      lastError = err;
+  for (let round = 0; round < 2; round++) {
+    if (round) await sleep(1500);
+    for (const url of OVERPASS_ENDPOINTS) {
+      if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+      try {
+        const res = await fetch(url, { method: 'POST', body: new URLSearchParams({ data: query }), signal });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = await res.json();
+        if (!json || !Array.isArray(json.elements)) throw new Error('Bad response');
+        try { sessionStorage.setItem(cacheKey, JSON.stringify(json.elements)); } catch { /* full */ }
+        return json.elements;
+      } catch (err) {
+        if (err.name === 'AbortError') throw err;
+        lastError = err;
+      }
     }
   }
   throw lastError || new Error('Overpass failed');
+}
+
+function hash(str) {
+  let h = 0;
+  for (let i = 0; i < str.length; i++) h = (Math.imul(31, h) + str.charCodeAt(i)) | 0;
+  return (h >>> 0).toString(36);
 }
 
 const R = 6371000;

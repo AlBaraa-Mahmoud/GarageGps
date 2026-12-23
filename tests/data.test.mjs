@@ -52,3 +52,20 @@ test('distance formatting', () => {
   assert.equal(formatDistance(1530, t), '1.5 km');
   assert.equal(formatDistance(12400, t), '12 km');
 });
+
+test('overpass falls back to the next server and caches the answer', async () => {
+  const { fetchOverpass } = await import('../assets/js/data.js');
+  const store = new Map();
+  globalThis.sessionStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) };
+  const calls = [];
+  globalThis.fetch = async (url) => {
+    calls.push(url);
+    if (calls.length === 1) return { ok: false, status: 429 };
+    return { ok: true, json: async () => ({ elements: [{ type: 'node', id: 1 }] }) };
+  };
+  const a = await fetchOverpass('q-test');
+  assert.equal(a.length, 1);
+  assert.equal(calls.length, 2);
+  await fetchOverpass('q-test');
+  assert.equal(calls.length, 2, 'second call is served from the session cache');
+});
