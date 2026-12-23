@@ -1,5 +1,6 @@
 // In-app driving directions from OpenStreetMap routing (OSRM), no key needed.
 // Turn-by-turn text is built here in English or Arabic from OSRM's maneuvers.
+import { fetchWithTimeout } from './data.js?v=9';
 
 export const ROUTERS = [
   'https://routing.openstreetmap.de/routed-car/route/v1/driving',
@@ -11,7 +12,7 @@ export async function fetchRoute(from, to, { signal } = {}) {
   let lastError;
   for (const base of ROUTERS) {
     try {
-      const res = await fetch(`${base}/${coords}?overview=full&geometries=geojson&steps=true`, { signal });
+      const res = await fetchWithTimeout(`${base}/${coords}?overview=full&geometries=geojson&steps=true`, { signal }, 12000);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const json = await res.json();
       if (json.code !== 'Ok' || !json.routes?.length) {

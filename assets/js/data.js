@@ -46,6 +46,29 @@ out center tags;`;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /**
+ * fetch() that gives up after `ms` so a server that never answers doesn't
+ * hold the app: the caller moves on to the next server. An abort from the
+ * caller's own signal still comes through as an AbortError.
+ */
+export async function fetchWithTimeout(url, opts = {}, ms = 12000) {
+  const ctl = new AbortController();
+  const outer = opts.signal;
+  const onAbort = () => ctl.abort();
+  outer?.addEventListener('abort', onAbort, { once: true });
+  const timer = setTimeout(() => ctl.abort(), ms);
+  try {
+    return await fetch(url, { ...opts, signal: ctl.signal });
+  } catch (err) {
+    if (outer?.aborted) throw err;
+    if (err.name === 'AbortError') throw new Error('Timed out');
+    throw err;
+  } finally {
+    clearTimeout(timer);
+    outer?.removeEventListener('abort', onAbort);
+  }
+}
+
+/**
  * Run an Overpass query. Public servers are busy at times, so this tries each
  * server, then waits and tries them all once more. Answers are kept for the
  * session so moving back and forth doesn't ask again.
@@ -63,7 +86,7 @@ export async function fetchOverpass(query, { signal } = {}) {
     for (const url of OVERPASS_ENDPOINTS) {
       if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
       try {
-        const res = await fetch(url, { method: 'POST', body: new URLSearchParams({ data: query }), signal });
+        const res = await fetchWithTimeout(url, { method: 'POST', body: new URLSearchParams({ data: query }), signal }, 15000);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const json = await res.json();
         if (!json || !Array.isArray(json.elements)) throw new Error('Bad response');
