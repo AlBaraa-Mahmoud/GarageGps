@@ -3,7 +3,7 @@ import { icon } from './icons.js';
 import { isOpenAt, parseOpeningHours } from './hours.js';
 import {
   CATEGORIES, buildOverpassQuery, fetchOverpass, toPlaces, placeName, placePhone, placeWebsite,
-  displayName, placeStreet, nearStreet, cachedNearStreet,
+  displayName, placeStreet, nearStreet, cachedNearStreet, streetsFor,
   placeAddress, placeServices, placeFacts, searchPlaces, formatDistance, directionsUrl, osmUrl, distanceMeters,
 } from './data.js';
 
@@ -325,35 +325,12 @@ $('#radiusSelect').addEventListener('change', (e) => {
 });
 
 // ---------------------------------------------------------------- Streets for unnamed places
-// Places with no name on the map get "type · near <street>". The street comes
-// from OpenStreetMap's reverse geocoder, one request a second as its rules ask,
-// only for the first few unnamed places in view, and is cached on the device.
-let streetQueue = [];
-let streetBusy = false;
+// Places with no name on the map get "type · near <street>". The nearest named
+// street comes from OpenStreetMap in one request for the whole list, and is
+// cached on the device. If that fails, opening a place asks OSM's reverse
+// geocoder for that one place. Either way the label stays the plain type when
+// no street is found.
 let streetGen = 0;
-function queueStreet(p, first = false) {
-  if (streetQueue.some((x) => x.key === p.key)) return;
-  if (first) streetQueue.unshift(p); else streetQueue.push(p);
-  runStreetQueue();
-}
-async function runStreetQueue() {
-  if (streetBusy) return;
-  streetBusy = true;
-  const gen = streetGen;
-  while (streetQueue.length && gen === streetGen) {
-    const p = streetQueue.shift();
-    const l = lang();
-    if (cachedNearStreet(p, l) !== undefined) continue;
-    try {
-      await nearStreet(p, l);
-      if (gen !== streetGen) break;
-      applyStreet(p);
-    } catch { /* leave the plain type label */ }
-    await new Promise((r) => setTimeout(r, 1100));
-  }
-  streetBusy = false;
-  if (streetQueue.length && gen !== streetGen) runStreetQueue();
-}
 function applyStreet(p) {
   const label = displayName(p, lang(), cachedNearStreet(p, lang()));
   const card = document.querySelector(`.card[data-key="${CSS.escape(p.key)}"] .card-name`);
@@ -364,13 +341,25 @@ function applyStreet(p) {
     if (h) h.textContent = label;
   }
 }
-function fillStreets(list) {
-  streetGen++;
-  streetQueue = [];
-  list.slice(0, 15)
-    .filter((p) => !placeName(p, lang()) && !placeStreet(p.tags, lang()) && cachedNearStreet(p, lang()) === undefined)
-    .slice(0, 8)
-    .forEach((p) => queueStreet(p));
+async function fillStreets(list) {
+  const gen = ++streetGen;
+  const l = lang();
+  const todo = list
+    .filter((p) => !placeName(p, l) && !placeStreet(p.tags, l) && cachedNearStreet(p, l) === undefined)
+    .slice(0, 40);
+  if (!todo.length) return;
+  try {
+    await streetsFor(todo, l);
+  } catch { return; }
+  if (gen !== streetGen || l !== lang()) return;
+  todo.forEach(applyStreet);
+}
+async function queueStreet(p) {
+  const l = lang();
+  try {
+    await nearStreet(p, l);
+    if (l === lang()) applyStreet(p);
+  } catch { /* keep the plain type label */ }
 }
 
 // ---------------------------------------------------------------- Loading data
@@ -634,7 +623,7 @@ function openDetail(p) {
   requestAnimationFrame(() => focusOn([p.lat, p.lon], Math.max(map.getZoom(), 16)));
   saveHash();
   if (!name && !placeStreet(p.tags, lang()) && cachedNearStreet(p, lang()) === undefined) {
-    queueStreet(p, true);
+    queueStreet(p);
   }
 }
 

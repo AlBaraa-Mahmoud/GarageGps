@@ -90,3 +90,17 @@ test('a named place comes before an unnamed one up to 200 m closer', () => {
   ], origin);
   assert.deepEqual(places.map((p) => p.id), [31, 30, 32]);
 });
+
+test('street query asks for each place and the nearest named road', async () => {
+  const { buildStreetQuery, parseStreets } = await import('../assets/js/data.js');
+  const q = buildStreetQuery([{ type: 'node', id: 5 }, { type: 'way', id: 7 }, { type: 'node', id: 9 }]);
+  assert.ok(q.includes('node(id:5,9);') && q.includes('way(id:7);') && q.includes('around.e:60'));
+  const found = parseStreets([
+    { type: 'node', id: 5 },
+    { type: 'way', id: 100, tags: { highway: 'residential', name: 'شارع عباس العقاد', 'name:en': 'Abbas El Akkad' } },
+    { type: 'way', id: 7 },
+    { type: 'node', id: 9 },
+    { type: 'way', id: 101, tags: { highway: 'primary', name: 'طريق النصر' } },
+  ], 'en');
+  assert.deepEqual(found, { 'node/5': 'Abbas El Akkad', 'node/9': 'طريق النصر' });
+});

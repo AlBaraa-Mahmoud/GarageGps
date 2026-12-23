@@ -163,6 +163,39 @@ export function displayName(place, lang, near) {
 const streetCache = (() => {
   try { return JSON.parse(localStorage.getItem('garagegps.streets') || '{}'); } catch { return {}; }
 })();
+// Nearest named street for unnamed places, in ONE Overpass request:
+// for each place, the closest named road within 60 m. Stored in the same
+// device cache as the reverse geocoder below.
+export function buildStreetQuery(places) {
+  const ids = { node: [], way: [], relation: [] };
+  places.forEach((p) => ids[p.type]?.push(p.id));
+  const sel = Object.entries(ids).filter(([, v]) => v.length).map(([k, v]) => `${k}(id:${v.join(',')});`).join('');
+  return `[out:json][timeout:20];(${sel});foreach->.e(.e out ids;way(around.e:60)["highway"]["name"];out tags 1;);`;
+}
+
+export function parseStreets(elements, lang) {
+  const out = {};
+  let current = null;
+  for (const el of elements) {
+    if (el.tags && el.tags.highway && el.type === 'way') {
+      if (current && !(current in out)) out[current] = el.tags[`name:${lang}`] || el.tags.name;
+    } else {
+      current = `${el.type}/${el.id}`;
+    }
+  }
+  return out;
+}
+
+export async function streetsFor(places, lang, { signal } = {}) {
+  const todo = places.filter((p) => !(`${lang}:${p.key}` in streetCache));
+  if (todo.length) {
+    const els = await fetchOverpass(buildStreetQuery(todo), { signal });
+    const found = parseStreets(els, lang);
+    todo.forEach((p) => { streetCache[`${lang}:${p.key}`] = found[p.key] || null; });
+    try { localStorage.setItem('garagegps.streets', JSON.stringify(streetCache)); } catch { /* full */ }
+  }
+}
+
 export function cachedNearStreet(place, lang) {
   return streetCache[`${lang}:${place.key}`];
 }
