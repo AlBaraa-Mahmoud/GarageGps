@@ -23,7 +23,7 @@
     const h = Number(q.get('h')) || 800;
     const f = document.getElementById('f');
     f.width = w; f.height = h;
-    f.src = '../' + location.hash;
+    f.src = '../' + (q.get('lang') ? '?lang=' + encodeURIComponent(q.get('lang')) : '') + location.hash;
     document.getElementById('nav').innerHTML = [360, 390, 414].map((x) => `<a class="${x === w ? 'on' : ''}" href="?w=${x}&h=${h}${location.hash}">${x}px</a>`).join('');
   </script>
 </body>
