@@ -104,3 +104,15 @@ test('street query asks for each place and the nearest named road', async () => 
   ], 'en');
   assert.deepEqual(found, { 'node/5': 'Abbas El Akkad', 'node/9': 'طريق النصر' });
 });
+
+test('saved areas: keeps the last good results per ~1 km cell and radius', async () => {
+  const store = new Map();
+  globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) };
+  const { saveArea, savedArea } = await import('../assets/js/data.js');
+  assert.equal(savedArea(30.0521, 31.3422, 2000), null);
+  saveArea(30.0521, 31.3422, 2000, [{ id: 1 }]);
+  assert.deepEqual(savedArea(30.0539, 31.3398, 2000).elements, [{ id: 1 }]);
+  assert.equal(savedArea(30.0521, 31.3422, 5000), null);
+  for (let i = 0; i < 8; i++) saveArea(31 + i, 30, 2000, [{ id: i }]);
+  assert.equal(JSON.parse(store.get('garagegps.saved')).length, 6);
+});

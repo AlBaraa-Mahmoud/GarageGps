@@ -5,6 +5,7 @@ export const STRINGS = {
   en: {
     appName: 'GarageGPS',
     tagline: 'Garages and car services near you',
+    savedNote: (w) => `Map data servers are busy, so these are the places saved from your last visit (${w}).`,
     metaDesc: 'Find the nearest garages, repair shops, tyres, car parts, car wash, fuel stations, EV charging and parking around you, with directions inside the app. Free, in English and Arabic.',
     introTitle: 'Find the nearest garage, fast',
     introBody: 'Repair shops, tyres, parts, car wash, fuel, EV charging and parking around you, from open map data.',
@@ -91,6 +92,7 @@ export const STRINGS = {
   ar: {
     appName: 'GarageGPS',
     tagline: 'الجراجات وخدمات العربيات اللي حواليك',
+    savedNote: (w) => `سيرفرات بيانات الخريطة عليها ضغط، فدي الأماكن المحفوظة من آخر مرة (${w}).`,
     metaDesc: 'اعرف أقرب جراج وورشة صيانة وكاوتش وقطع غيار ومغسلة وبنزينة وشحن كهربا وركنة حواليك، مع الاتجاهات جوه الأبلكيشن. مجاني وبالعربي والإنجليزي.',
     introTitle: 'اعرف أقرب جراج ليك بسرعة',
     introBody: 'ورش صيانة، كاوتش، قطع غيار، غسيل، بنزينات، شحن كهربا وجراجات حواليك، من بيانات خرايط مفتوحة.',

@@ -101,6 +101,26 @@ export async function fetchOverpass(query, { signal } = {}) {
   throw lastError || new Error('Overpass failed');
 }
 
+// Keep the last good results for a few areas, so a returning visitor still sees
+// places when every map data server is down. Keyed by a ~1 km grid cell and radius.
+const SAVED_KEY = 'garagegps.saved';
+const SAVED_MAX = 6;
+function cellKey(lat, lon, radius) { return `${lat.toFixed(2)},${lon.toFixed(2)},${radius}`; }
+export function saveArea(lat, lon, radius, elements) {
+  try {
+    const all = JSON.parse(localStorage.getItem(SAVED_KEY) || '[]').filter((e) => e.k !== cellKey(lat, lon, radius));
+    all.unshift({ k: cellKey(lat, lon, radius), t: Date.now(), e: elements });
+    while (all.length > SAVED_MAX) all.pop();
+    localStorage.setItem(SAVED_KEY, JSON.stringify(all));
+  } catch { /* storage full or unavailable */ }
+}
+export function savedArea(lat, lon, radius) {
+  try {
+    const hit = JSON.parse(localStorage.getItem(SAVED_KEY) || '[]').find((e) => e.k === cellKey(lat, lon, radius));
+    return hit ? { elements: hit.e, savedAt: hit.t } : null;
+  } catch { return null; }
+}
+
 function hash(str) {
   let h = 0;
   for (let i = 0; i < str.length; i++) h = (Math.imul(31, h) + str.charCodeAt(i)) | 0;

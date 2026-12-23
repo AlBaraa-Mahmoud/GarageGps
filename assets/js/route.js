@@ -1,6 +1,6 @@
 // In-app driving directions from OpenStreetMap routing (OSRM), no key needed.
 // Turn-by-turn text is built here in English or Arabic from OSRM's maneuvers.
-import { fetchWithTimeout } from './data.js?v=11';
+import { fetchWithTimeout } from './data.js?v=12';
 
 export const ROUTERS = [
   'https://routing.openstreetmap.de/routed-car/route/v1/driving',

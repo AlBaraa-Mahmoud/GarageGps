@@ -1,12 +1,12 @@
-import { t, setLang, lang, detectLang } from './i18n.js?v=11';
-import { icon } from './icons.js?v=11';
-import { isOpenAt, parseOpeningHours } from './hours.js?v=11';
+import { t, setLang, lang, detectLang } from './i18n.js?v=12';
+import { icon } from './icons.js?v=12';
+import { isOpenAt, parseOpeningHours } from './hours.js?v=12';
 import {
-  CATEGORIES, buildOverpassQuery, fetchOverpass, toPlaces, placeName, placePhone, placeWebsite,
+  CATEGORIES, buildOverpassQuery, fetchOverpass, saveArea, savedArea, toPlaces, placeName, placePhone, placeWebsite,
   displayName, placeStreet, nearStreet, cachedNearStreet, streetsFor,
   placeAddress, placeServices, placeFacts, searchPlaces, formatDistance, directionsUrl, osmUrl, distanceMeters,
-} from './data.js?v=11';
-import { fetchRoute, stepText, stepIcon, formatDuration } from './route.js?v=11';
+} from './data.js?v=12';
+import { fetchRoute, stepText, stepIcon, formatDuration } from './route.js?v=12';
 
 const $ = (sel) => document.querySelector(sel);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -270,6 +270,13 @@ function setStateBox(html) {
   box.innerHTML = html;
 }
 
+function savedWhen(ts) {
+  const d = new Date(ts);
+  const locale = lang() === 'ar' ? 'ar-EG' : 'en-GB';
+  const sameDay = d.toDateString() === new Date().toDateString();
+  return sameDay ? d.toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' }) : d.toLocaleDateString(locale, { day: 'numeric', month: 'short' });
+}
+
 function renderResults(fit = false) {
   headerText();
   const list = filtered();
@@ -292,7 +299,7 @@ function renderResults(fit = false) {
     setStateBox(`<div class="s-ico">${icon('search', 30)}</div><h3>${esc(t('emptyTitle'))}</h3><p>${esc(t('emptyBody'))}</p>
       ${canWiden ? `<button class="btn primary" type="button" data-act="widen">${esc(t('widen'))}</button>` : ''}`);
   } else {
-    setStateBox('');
+    setStateBox(state.savedAt ? `<p class="saved-note">${icon('refresh', 15)}<span>${esc(t('savedNote', savedWhen(state.savedAt)))}</span> <button type="button" data-act="retry">${esc(t('retry'))}</button></p>` : '');
   }
   renderList(list);
   renderMarkers(list);
@@ -409,21 +416,29 @@ async function load() {
   try {
     const elements = await fetchOverpass(buildOverpassQuery(state.origin.lat, state.origin.lon, state.radius), { signal: controller.signal });
     if (controller.signal.aborted) return;
-    state.places = toPlaces(elements, state.origin).filter((p) => p.distance <= state.radius * 1.05);
-    state.status = 'ready';
-    renderChips();
-    renderResults(true);
-    if (state.pendingPlaceKey) {
-      const p = state.places.find((x) => x.key === state.pendingPlaceKey);
-      state.pendingPlaceKey = null;
-      if (p) openDetail(p);
-    }
+    saveArea(state.origin.lat, state.origin.lon, state.radius, elements);
+    state.savedAt = null;
+    showPlaces(elements);
   } catch (err) {
     if (err.name === 'AbortError') return;
     console.warn('Overpass failed', err);
+    const saved = savedArea(state.origin.lat, state.origin.lon, state.radius);
+    if (saved && saved.elements.length) { state.savedAt = saved.savedAt; showPlaces(saved.elements); return; }
     state.status = 'error';
     renderChips();
     renderResults();
+  }
+}
+
+function showPlaces(elements) {
+  state.places = toPlaces(elements, state.origin).filter((p) => p.distance <= state.radius * 1.05);
+  state.status = 'ready';
+  renderChips();
+  renderResults(true);
+  if (state.pendingPlaceKey) {
+    const p = state.places.find((x) => x.key === state.pendingPlaceKey);
+    state.pendingPlaceKey = null;
+    if (p) openDetail(p);
   }
 }
 
