@@ -11,7 +11,8 @@ A mobile-first web app that works in any phone browser and can be added to the h
 - **Seven kinds of places:** repair shops, tyres, car parts, car wash, fuel stations, EV charging and parking garages, with a filter chip for each.
 - **Map and list together.** Places within 2, 5, 10 or 20 km, closest first, with distance and an *Open now* badge when the hours are listed.
 - **Place details:** the services the place lists (oil change, brakes, tyres, diagnostics…), fuel types, EV sockets, opening hours for the week, address, phone, website and parking facts.
-- **One-tap actions:** directions (opens Google Maps), call, website and share.
+- **Directions inside the app:** the driving route drawn on the map from your location, with time, distance, arrival time and turn-by-turn steps in English or Arabic. Google Maps stays available as a fallback link.
+- **One-tap actions:** call, website and share.
 - **Search this area** after you move the map.
 - **Shareable links:** the address bar keeps the area and the open place, so a shared link opens the same place.
 - **English and Arabic** with full right-to-left layout, plus light and dark themes that follow the phone.
@@ -27,6 +28,7 @@ Opening hours it can't read are shown as written instead of guessing *open* or *
 | --- | --- | --- |
 | Places | [Overpass API](https://overpass-api.de/) (with three fallback servers and a retry) | No |
 | City / area search | [Nominatim](https://nominatim.org/) | No |
+| Driving directions | [OSRM](https://project-osrm.org/) on the FOSSGIS server, with the OSRM demo server as fallback | No |
 | Map | [Leaflet](https://leafletjs.com/) 1.9.4 (bundled in `vendor/`) | No |
 | Map tiles | [OpenStreetMap tiles](https://operations.osmfoundation.org/policies/tiles/) | No |
 
@@ -59,6 +61,7 @@ assets/js/app.js        Map, list, bottom sheet, details, search, URL state
 assets/js/data.js       Categories, Overpass/Nominatim calls, tag → services
 assets/js/hours.js      Small opening_hours parser (open now / weekly table)
 assets/js/i18n.js       English and Arabic strings
+assets/js/route.js      Routing and turn-by-turn text
 assets/js/icons.js      Line icons
 sw.js                   Service worker for the app shell
 dev/phones.html         Phone-width preview (360/390/414)

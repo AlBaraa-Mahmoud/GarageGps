@@ -1,11 +1,12 @@
-import { t, setLang, lang, detectLang } from './i18n.js?v=7';
-import { icon } from './icons.js?v=7';
-import { isOpenAt, parseOpeningHours } from './hours.js?v=7';
+import { t, setLang, lang, detectLang } from './i18n.js?v=8';
+import { icon } from './icons.js?v=8';
+import { isOpenAt, parseOpeningHours } from './hours.js?v=8';
 import {
   CATEGORIES, buildOverpassQuery, fetchOverpass, toPlaces, placeName, placePhone, placeWebsite,
   displayName, placeStreet, nearStreet, cachedNearStreet, streetsFor,
   placeAddress, placeServices, placeFacts, searchPlaces, formatDistance, directionsUrl, osmUrl, distanceMeters,
-} from './data.js?v=7';
+} from './data.js?v=8';
+import { fetchRoute, stepText, stepIcon, formatDuration } from './route.js?v=8';
 
 const $ = (sel) => document.querySelector(sel);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -570,6 +571,7 @@ function hoursSection(oh) {
 }
 
 function openDetail(p) {
+  if (routeState && routeState.place.key !== p.key) closeRoute();
   state.selected = p;
   const name = placeName(p, lang());
   const phone = placePhone(p.tags);
@@ -592,7 +594,7 @@ function openDetail(p) {
       ${name ? '' : `<p class="noname-note">${esc(t('unnamedNote'))}</p>`}
       <div class="d-meta"><strong>${esc(formatDistance(p.distance, t))}</strong>${openBadge(p.tags) ? `<span class="sep"></span>${openBadge(p.tags)}` : ''}${addr ? `<span class="sep"></span><span>${esc(addr)}</span>` : ''}</div>
       <div class="d-actions">
-        <a class="act primary" href="${directionsUrl(p)}" target="_blank" rel="noopener">${icon('nav', 20)}<span>${esc(t('directions'))}</span></a>
+        <button class="act primary" type="button" data-act="route">${icon('nav', 20)}<span>${esc(t('directions'))}</span></button>
         ${phone ? `<a class="act" href="tel:${esc(phone.replace(/[^\d+]/g, ''))}">${icon('phone', 20)}<span>${esc(t('call'))}</span></a>` : ''}
         ${web ? `<a class="act" href="${esc(web)}" target="_blank" rel="noopener nofollow">${icon('globe', 20)}<span>${esc(t('website'))}</span></a>` : ''}
         <button class="act" type="button" data-act="share">${icon('share', 20)}<span>${esc(t('share'))}</span></button>
@@ -628,6 +630,7 @@ function openDetail(p) {
 }
 
 function closeDetail(refocus = true) {
+  closeRoute();
   const d = $('#detail');
   if (d.hidden) return;
   d.hidden = true;
@@ -642,6 +645,7 @@ function closeDetail(refocus = true) {
 $('#detail').addEventListener('click', async (e) => {
   const act = e.target.closest('[data-act]')?.dataset.act;
   if (act === 'back' || act === 'close') closeDetail();
+  if (act === 'route' && state.selected) openRoute(state.selected);
   if (act === 'share' && state.selected) {
     const p = state.selected;
     const url = location.href;
@@ -656,7 +660,167 @@ $('#detail').addEventListener('click', async (e) => {
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     if (!$('#searchResults').hidden) $('#searchResults').hidden = true;
+    else if (routeState) closeRoute();
     else closeDetail();
+  }
+});
+
+
+// ---------------------------------------------------------------- In-app directions
+// Driving route from the user's location (or, if that's off, from the searched
+// area) to the chosen place, drawn on this map with turn-by-turn steps.
+const routeLayer = L.layerGroup().addTo(map);
+let routeCtl = null;
+let routeWatch = null;
+let routeState = null;
+
+function getPosition(timeout = 9000) {
+  return new Promise((resolve, reject) => {
+    if (!('geolocation' in navigator)) { reject(new Error('unsupported')); return; }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => resolve({ lat: pos.coords.latitude, lon: pos.coords.longitude }),
+      reject,
+      { enableHighAccuracy: true, timeout, maximumAge: 60000 },
+    );
+  });
+}
+
+function routeShell(inner) {
+  const p = routeState.place;
+  return `
+    <div class="detail-top">
+      <div class="handle" aria-hidden="true"></div>
+      <button class="icon-btn back" type="button" data-act="route-back" aria-label="${esc(t('back'))}">${icon('back', 20)}</button>
+      <div class="route-title" dir="auto"><small>${esc(t('directions'))}</small><strong>${esc(displayName(p, lang(), cachedNearStreet(p, lang())))}</strong></div>
+      <button class="icon-btn" type="button" data-act="route-back" aria-label="${esc(t('close'))}">${icon('close', 18)}</button>
+    </div>
+    <div class="detail-scroll">${inner}</div>`;
+}
+
+function renderRoute() {
+  const v = $('#routeView');
+  const rs = routeState;
+  if (!rs) return;
+  const gmaps = `<a class="osm-link" href="${directionsUrl(rs.place)}" target="_blank" rel="noopener">${icon('external', 14)}${esc(t('openGoogle'))}</a>`;
+  if (rs.status === 'loading') {
+    v.innerHTML = routeShell(`<div class="state"><div class="loading-line"><span class="radar"></span>${esc(t('routeLoading'))}</div></div>`);
+    return;
+  }
+  if (rs.status === 'error') {
+    v.innerHTML = routeShell(`<div class="state"><div class="s-ico">${icon('route', 30)}</div><h3>${esc(rs.noRoute ? t('noRoute') : t('routeError'))}</h3>
+      ${rs.noRoute ? '' : `<button class="btn primary" type="button" data-act="route-retry">${icon('refresh', 18)}<span>${esc(t('retry'))}</span></button>`}
+      <div>${gmaps}</div></div>`);
+    return;
+  }
+  const r = rs.route;
+  const eta = new Date(Date.now() + r.duration * 1000).toLocaleTimeString(lang() === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB', { hour: 'numeric', minute: '2-digit' });
+  const dest = displayName(rs.place, lang(), cachedNearStreet(rs.place, lang()));
+  const steps = r.steps.map((st, i) => {
+    const ic = stepIcon(st);
+    const rot = { straight: 0, 'slight right': 45, right: 90, 'sharp right': 135, 'slight left': -45, left: -90, 'sharp left': -135 }[ic];
+    const glyph = rot !== undefined ? `<span style="transform:rotate(${rot}deg)">${icon('arrow', 20, 2.4)}</span>`
+      : icon({ start: 'nav', flag: 'flag', roundabout: 'roundabout', uturn: 'uturn' }[ic] || 'arrow', 20, 2.2);
+    return `<li><button class="step" type="button" data-step="${i}">
+      <span class="step-ico ${ic === 'flag' ? 'is-end' : ''}">${glyph}</span>
+      <span class="step-main"><span class="step-text">${esc(stepText(st, lang(), dest))}</span>
+      ${st.type !== 'arrive' && st.distance > 0 ? `<span class="step-dist">${esc(formatDistance(st.distance, t))}</span>` : ''}</span>
+    </button></li>`;
+  }).join('');
+  v.innerHTML = routeShell(`
+    <div class="route-sum">
+      <div class="route-big"><strong>${esc(formatDuration(r.duration, lang()))}</strong><span>${esc(formatDistance(r.distance, t))}</span></div>
+      <p class="route-eta">${esc(t('arriveAround', eta))}</p>
+      <p class="route-from">${icon(rs.fromGeo ? 'locate' : 'pin', 14)}<span>${esc(rs.fromGeo ? t('fromYou') : t('fromPlace', state.originLabel))}</span></p>
+      ${rs.fromGeo ? '' : `<p class="noname-note">${esc(t('fromNote'))}</p>`}
+    </div>
+    <section class="d-sec"><h3>${esc(t('steps'))}</h3><ol class="steps">${steps}</ol></section>
+    <p class="data-note" style="margin-inline:0">${esc(t('routeEstimate'))}</p>
+    ${gmaps}`);
+}
+
+function drawRoute() {
+  routeLayer.clearLayers();
+  const rs = routeState;
+  if (!rs?.route) return;
+  L.polyline(rs.route.line, { color: '#ffffff', weight: 10, opacity: 0.95, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(routeLayer);
+  L.polyline(rs.route.line, { color: '#2b8cff', weight: 6, opacity: 1, lineCap: 'round', lineJoin: 'round', interactive: false, className: 'route-line' }).addTo(routeLayer);
+  if (!rs.fromGeo) {
+    L.marker(rs.route.line[0], {
+      icon: L.divIcon({ className: 'mk-wrap', html: '<div class="origin-pin"></div>', iconSize: [22, 22], iconAnchor: [11, 11] }),
+      interactive: false,
+    }).addTo(routeLayer);
+  }
+  fitTo(rs.route.line);
+}
+
+async function openRoute(p) {
+  routeCtl?.abort();
+  const ctl = new AbortController();
+  routeCtl = ctl;
+  routeState = { place: p, status: 'loading', fromGeo: false, route: null };
+  const v = $('#routeView');
+  v.hidden = false;
+  if (!isDesktop() && $('#sheet').dataset.state === 'collapsed') setSheet('peek');
+  renderRoute();
+  let from = null;
+  try {
+    from = await getPosition();
+    state.me = from;
+    drawMe();
+    routeState.fromGeo = true;
+  } catch {
+    from = state.origin;
+    routeState.fromGeo = false;
+  }
+  if (ctl.signal.aborted || !from) return;
+  try {
+    const route = await fetchRoute(from, p, { signal: ctl.signal });
+    if (ctl.signal.aborted) return;
+    routeState.route = route;
+    routeState.status = 'ready';
+    renderRoute();
+    drawRoute();
+    // Keep the blue dot moving while the route is open.
+    if (routeState.fromGeo && routeWatch === null && typeof navigator.geolocation?.watchPosition === 'function') {
+      try {
+        routeWatch = navigator.geolocation.watchPosition((pos) => {
+          state.me = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+          drawMe();
+        }, () => {}, { enableHighAccuracy: true, maximumAge: 5000 });
+      } catch { routeWatch = null; }
+    }
+  } catch (err) {
+    if (err.name === 'AbortError') return;
+    console.warn('Routing failed', err);
+    routeState.status = 'error';
+    routeState.noRoute = !!err.noRoute;
+    renderRoute();
+  }
+}
+
+function closeRoute() {
+  routeCtl?.abort();
+  routeCtl = null;
+  if (routeWatch !== null) { navigator.geolocation.clearWatch(routeWatch); routeWatch = null; }
+  routeLayer.clearLayers();
+  routeState = null;
+  const v = $('#routeView');
+  if (v) { v.hidden = true; v.innerHTML = ''; }
+}
+
+$('#routeView').addEventListener('click', (e) => {
+  const act = e.target.closest('[data-act]')?.dataset.act;
+  if (act === 'route-back') {
+    const p = state.selected;
+    closeRoute();
+    if (p) focusOn([p.lat, p.lon], Math.max(map.getZoom(), 16));
+    return;
+  }
+  if (act === 'route-retry' && routeState) { openRoute(routeState.place); return; }
+  const step = e.target.closest('[data-step]');
+  if (step && routeState?.route) {
+    const st = routeState.route.steps[Number(step.dataset.step)];
+    focusOn(st.location, 17);
   }
 });
 
@@ -695,7 +859,20 @@ function switchLang() {
   renderStatic();
   renderChips();
   renderResults();
-  if (state.selected) openDetail(state.selected);
+  if (state.selected) {
+    const keepRoute = routeState;
+    if (keepRoute) {
+      // Re-open details underneath without dropping the route.
+      routeState = null;
+      openDetail(state.selected);
+      routeState = keepRoute;
+      $('#routeView').hidden = false;
+      renderRoute();
+      drawRoute();
+    } else {
+      openDetail(state.selected);
+    }
+  }
   updateTopInset();
 }
 $('#langBtn').addEventListener('click', switchLang);

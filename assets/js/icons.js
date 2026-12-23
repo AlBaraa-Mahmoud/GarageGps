@@ -22,6 +22,11 @@ const P = {
   refresh: '<path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/>',
   external: '<path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
   check: '<path d="M20 6 9 17l-5-5"/>',
+  arrow: '<path d="M12 20V5M6 11l6-6 6 6"/>',
+  uturn: '<path d="M15 20V10a5 5 0 0 0-10 0v3"/><path d="m2 10 3 3 3-3"/>',
+  roundabout: '<circle cx="12" cy="9" r="4.5"/><path d="M12 13.5V21M15.2 5.8 18 3M18 3h-3.5M18 3v3.5"/>',
+  flag: '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
+  route: '<circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H16a3.5 3.5 0 0 0 0-7H8a3.5 3.5 0 0 1 0-7h7.5"/>',
 };
 
 export function icon(name, size = 20, stroke = 2) {

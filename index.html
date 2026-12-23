@@ -16,7 +16,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
-  <link rel="stylesheet" href="assets/css/app.css?v=7">
+  <link rel="stylesheet" href="assets/css/app.css?v=8">
 </head>
 <body>
   <div class="app" id="app">
@@ -26,7 +26,7 @@
       <div class="topbar-row">
         <a class="brand" href="./" aria-label="GarageGPS home">
           <span class="brand-mark" aria-hidden="true">
-            <svg viewBox="0 0 32 32" width="28" height="28"><path d="M16 3c-5.5 0-10 4.3-10 9.7C6 20 16 29 16 29s10-9 10-16.3C26 7.3 21.5 3 16 3z" fill="var(--accent)"/><path d="M11.5 14.5h9M12.5 14.5l1.2-3.2c.2-.5.6-.8 1.1-.8h2.4c.5 0 .9.3 1.1.8l1.2 3.2M12 14.5v2.5M20 14.5v2.5" stroke="#fff" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg>
+            <svg viewBox="6 3 20 26" width="22" height="28"><path d="M16 3c-5.5 0-10 4.3-10 9.7C6 20 16 29 16 29s10-9 10-16.3C26 7.3 21.5 3 16 3z" fill="var(--accent)"/><path d="M11.5 14.5h9M12.5 14.5l1.2-3.2c.2-.5.6-.8 1.1-.8h2.4c.5 0 .9.3 1.1.8l1.2 3.2M12 14.5v2.5M20 14.5v2.5" stroke="#fff" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg>
           </span>
           <span class="brand-name">Garage<b>GPS</b></span>
         </a>
@@ -69,6 +69,7 @@
         <p class="data-note" id="dataNote"></p>
       </div>
       <article class="detail" id="detail" hidden></article>
+      <article class="detail route-view" id="routeView" hidden></article>
     </section>
 
     <div class="intro" id="intro">
@@ -90,7 +91,7 @@
   </div>
 
   <script src="vendor/leaflet/leaflet.js"></script>
-  <script type="module" src="assets/js/app.js?v=7"></script>
+  <script type="module" src="assets/js/app.js?v=8"></script>
   <noscript><p style="padding:24px;font-family:sans-serif">GarageGPS needs JavaScript to show the map.</p></noscript>
 </body>
 </html>
