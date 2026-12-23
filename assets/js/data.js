@@ -81,8 +81,10 @@ export async function fetchOverpass(query, { signal } = {}) {
   } catch { /* storage unavailable */ }
 
   let lastError;
-  for (let round = 0; round < 2; round++) {
-    if (round) await sleep(1500);
+  // The free servers often fail for a few seconds at a time, so try every server up to three times.
+  const pauses = [0, 1500, 4000];
+  for (let round = 0; round < pauses.length; round++) {
+    if (pauses[round]) await sleep(pauses[round]);
     for (const url of OVERPASS_ENDPOINTS) {
       if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
       try {
