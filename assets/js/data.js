@@ -3,13 +3,13 @@
 // nothing here invents a place, a service or an opening time.
 
 export const CATEGORIES = [
-  { id: 'repair', en: 'Repair', ar: 'صيانة', color: '#ff5e1a', icon: 'wrench', match: (t) => t.shop === 'car_repair' || t.craft === 'car_repair' },
-  { id: 'tyres', en: 'Tyres', ar: 'كاوتش', color: '#7c5cff', icon: 'tyre', match: (t) => t.shop === 'tyres' },
-  { id: 'parts', en: 'Parts', ar: 'قطع غيار', color: '#0ea5a4', icon: 'gear', match: (t) => t.shop === 'car_parts' },
-  { id: 'wash', en: 'Car wash', ar: 'غسيل', color: '#2b8cff', icon: 'drop', match: (t) => t.amenity === 'car_wash' },
-  { id: 'fuel', en: 'Fuel', ar: 'بنزينة', color: '#e0a100', icon: 'fuel', match: (t) => t.amenity === 'fuel' },
-  { id: 'ev', en: 'EV charging', ar: 'شحن كهربا', color: '#16a34a', icon: 'bolt', match: (t) => t.amenity === 'charging_station' },
-  { id: 'parking', en: 'Parking', ar: 'جراج', color: '#64748b', icon: 'parking', match: (t) => t.amenity === 'parking' },
+  { id: 'repair', en: 'Repair', ar: 'صيانة', noun: ['Repair shop', 'ورشة صيانة'],  color: '#ff5e1a', icon: 'wrench', match: (t) => t.shop === 'car_repair' || t.craft === 'car_repair' },
+  { id: 'tyres', en: 'Tyres', ar: 'كاوتش', noun: ['Tyre shop', 'محل كاوتش'],  color: '#7c5cff', icon: 'tyre', match: (t) => t.shop === 'tyres' },
+  { id: 'parts', en: 'Parts', ar: 'قطع غيار', noun: ['Car parts shop', 'محل قطع غيار'],  color: '#0ea5a4', icon: 'gear', match: (t) => t.shop === 'car_parts' },
+  { id: 'wash', en: 'Car wash', ar: 'غسيل', noun: ['Car wash', 'مغسلة عربيات'],  color: '#2b8cff', icon: 'drop', match: (t) => t.amenity === 'car_wash' },
+  { id: 'fuel', en: 'Fuel', ar: 'بنزينة', noun: ['Fuel station', 'بنزينة'],  color: '#e0a100', icon: 'fuel', match: (t) => t.amenity === 'fuel' },
+  { id: 'ev', en: 'EV charging', ar: 'شحن كهربا', noun: ['Charging point', 'نقطة شحن'],  color: '#16a34a', icon: 'bolt', match: (t) => t.amenity === 'charging_station' },
+  { id: 'parking', en: 'Parking', ar: 'جراج', noun: ['Parking', 'جراج'],  color: '#64748b', icon: 'parking', match: (t) => t.amenity === 'parking' },
 ];
 
 export function categoryOf(tags) {
@@ -94,6 +94,8 @@ export function distanceMeters(lat1, lon1, lat2, lon2) {
 }
 
 // Turn Overpass elements into places, de-duplicated and sorted by distance.
+export const UNNAMED_PENALTY_M = 200;
+
 export function toPlaces(elements, origin) {
   const seen = new Set();
   const places = [];
@@ -117,13 +119,69 @@ export function toPlaces(elements, origin) {
       distance: distanceMeters(origin.lat, origin.lon, lat, lon),
     });
   }
-  places.sort((a, b) => a.distance - b.distance);
+  // Closest first, but a place with no name on the map gives way to a named
+  // one up to ~200 m further, since the named one is easier to find and call.
+  const rank = (p) => p.distance + (placeName(p, 'en') ? 0 : UNNAMED_PENALTY_M);
+  places.sort((a, b) => rank(a) - rank(b));
   return places;
 }
 
+// The place's own name from the map, in the user's language when it has one.
+// Brand or operator count as a name (a "Mobil" station is called Mobil).
 export function placeName(place, lang) {
   const t = place.tags;
-  return t[`name:${lang}`] || t.name || t.brand || t.operator || null;
+  const other = lang === 'ar' ? 'en' : 'ar';
+  return t[`name:${lang}`] || t.name || t[`name:${other}`] || t.official_name || t.short_name
+    || t[`brand:${lang}`] || t.brand || t[`operator:${lang}`] || t.operator || null;
+}
+
+// Street or area from the place's own address tags, if it has any.
+export function placeStreet(tags, lang) {
+  return tags[`addr:street:${lang}`] || tags['addr:street'] || tags['addr:place']
+    || tags['addr:suburb'] || tags['addr:district'] || null;
+}
+
+/**
+ * What to call a place that has no name on the map: its type, plus the
+ * street it's on when we know it. Never an invented name.
+ * `near` is a street found by reverse geocoding (shown as "near ...").
+ */
+export function unnamedLabel(place, lang, near) {
+  const noun = place.category.noun[lang === 'ar' ? 1 : 0];
+  const street = placeStreet(place.tags, lang);
+  if (street) return `${noun} · ${street}`;
+  if (near) return `${noun} · ${lang === 'ar' ? 'قرب' : 'near'} ${near}`;
+  return noun;
+}
+
+export function displayName(place, lang, near) {
+  return placeName(place, lang) || unnamedLabel(place, lang, near);
+}
+
+// Reverse geocoding for unnamed places: which street is this point on?
+// One request at a time (Nominatim allows 1 per second), cached on the device.
+const streetCache = (() => {
+  try { return JSON.parse(localStorage.getItem('garagegps.streets') || '{}'); } catch { return {}; }
+})();
+export function cachedNearStreet(place, lang) {
+  return streetCache[`${lang}:${place.key}`];
+}
+export async function nearStreet(place, lang, { signal } = {}) {
+  const key = `${lang}:${place.key}`;
+  if (key in streetCache) return streetCache[key];
+  const url = new URL('https://nominatim.openstreetmap.org/reverse');
+  url.search = new URLSearchParams({
+    format: 'jsonv2', lat: String(place.lat), lon: String(place.lon), zoom: '17',
+    'accept-language': lang === 'ar' ? 'ar,en' : 'en',
+  });
+  const res = await fetch(url, { signal, headers: { Accept: 'application/json' } });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const j = await res.json();
+  const a = j.address || {};
+  const street = a.road || a.pedestrian || a.neighbourhood || a.quarter || a.suburb || null;
+  streetCache[key] = street;
+  try { localStorage.setItem('garagegps.streets', JSON.stringify(streetCache)); } catch { /* full */ }
+  return street;
 }
 
 export function placePhone(tags) {

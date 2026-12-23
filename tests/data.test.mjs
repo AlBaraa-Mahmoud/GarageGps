@@ -69,3 +69,24 @@ test('overpass falls back to the next server and caches the answer', async () =>
   await fetchOverpass('q-test');
   assert.equal(calls.length, 2, 'second call is served from the session cache');
 });
+
+test('unnamed places get their type and street, never an invented name', async () => {
+  const { unnamedLabel, displayName } = await import('../assets/js/data.js');
+  const [withStreet] = toPlaces([{ type: 'node', id: 20, lat: 30.05, lon: 31.24, tags: { shop: 'car_repair', 'addr:street': 'Makram Ebeid' } }], origin);
+  assert.equal(unnamedLabel(withStreet, 'en'), 'Repair shop · Makram Ebeid');
+  const [bare] = toPlaces([{ type: 'node', id: 21, lat: 30.05, lon: 31.24, tags: { amenity: 'parking' } }], origin);
+  assert.equal(displayName(bare, 'ar'), 'جراج');
+  assert.equal(displayName(bare, 'ar', 'شارع عباس العقاد'), 'جراج · قرب شارع عباس العقاد');
+  const [branded] = toPlaces([{ type: 'node', id: 22, lat: 30.05, lon: 31.24, tags: { amenity: 'fuel', brand: 'Mobil' } }], origin);
+  assert.equal(displayName(branded, 'en', 'X'), 'Mobil');
+});
+
+test('a named place comes before an unnamed one up to 200 m closer', () => {
+  const near = 0.0009; // ~100 m
+  const places = toPlaces([
+    { type: 'node', id: 30, lat: origin.lat + near, lon: origin.lon, tags: { shop: 'car_repair' } },
+    { type: 'node', id: 31, lat: origin.lat + near * 2, lon: origin.lon, tags: { shop: 'car_repair', name: 'Named' } },
+    { type: 'node', id: 32, lat: origin.lat + near * 6, lon: origin.lon, tags: { shop: 'car_repair', name: 'Far named' } },
+  ], origin);
+  assert.deepEqual(places.map((p) => p.id), [31, 30, 32]);
+});

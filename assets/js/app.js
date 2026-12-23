@@ -3,6 +3,7 @@ import { icon } from './icons.js';
 import { isOpenAt, parseOpeningHours } from './hours.js';
 import {
   CATEGORIES, buildOverpassQuery, fetchOverpass, toPlaces, placeName, placePhone, placeWebsite,
+  displayName, placeStreet, nearStreet, cachedNearStreet,
   placeAddress, placeServices, placeFacts, searchPlaces, formatDistance, directionsUrl, osmUrl, distanceMeters,
 } from './data.js';
 
@@ -231,12 +232,12 @@ function renderList(list) {
   $('#list').innerHTML = list.map((p, i) => {
     const name = placeName(p, lang());
     const svc = placeServices(p, lang()).services.slice(0, 2).join(' · ');
-    const shown = name || t('unnamed');
+    const shown = displayName(p, lang(), cachedNearStreet(p, lang()));
     return `<li><button class="card ${state.selected?.key === p.key ? 'is-active' : ''}" type="button" data-key="${p.key}" style="--c:${p.category.color};--i:${Math.min(i, 14)}">
       <span class="card-ico">${icon(p.category.icon, 22)}</span>
       <span class="card-main">
         <span class="card-name ${name ? '' : 'unnamed'}" dir="auto">${esc(shown)}</span>
-        <span class="card-meta"><span>${esc(catLabel(p.category))}</span>${openBadge(p.tags)}${svc ? `<span class="sep"></span><span>${esc(svc)}</span>` : ''}</span>
+        <span class="card-meta">${name ? `<span>${esc(catLabel(p.category))}</span>` : `<span class="badge noname">${esc(t('unnamed'))}</span>`}${openBadge(p.tags)}${svc ? `<span class="sep"></span><span>${esc(svc)}</span>` : ''}</span>
       </span>
       <span class="card-dist">${esc(formatDistance(p.distance, t))}</span>
     </button></li>`;
@@ -247,10 +248,10 @@ function renderMarkers(list) {
   markerLayer.clearLayers();
   markers.clear();
   list.forEach((p, i) => {
-    const html = `<div class="mk ${state.selected?.key === p.key ? 'is-active' : ''}" style="--c:${p.category.color};--i:${Math.min(i, 40)}">${icon(p.category.icon, 16, 2.4)}</div>`;
+    const html = `<div class="mk ${placeName(p, lang()) ? '' : 'is-unnamed'} ${state.selected?.key === p.key ? 'is-active' : ''}" style="--c:${p.category.color};--i:${Math.min(i, 40)}">${icon(p.category.icon, 16, 2.4)}</div>`;
     const m = L.marker([p.lat, p.lon], {
       icon: L.divIcon({ className: 'mk-wrap', html, iconSize: [34, 34], iconAnchor: [17, 34] }),
-      title: placeName(p, lang()) || catLabel(p.category),
+      title: displayName(p, lang(), cachedNearStreet(p, lang())),
       keyboard: true,
       riseOnHover: true,
     });
@@ -293,6 +294,7 @@ function renderResults(fit = false) {
   }
   renderList(list);
   renderMarkers(list);
+  fillStreets(list);
   if (fit) {
     const pts = list.slice(0, 12).map((p) => [p.lat, p.lon]);
     pts.push([state.origin.lat, state.origin.lon]);
@@ -321,6 +323,55 @@ $('#radiusSelect').addEventListener('change', (e) => {
   state.radius = Number(e.target.value);
   if (state.origin) load();
 });
+
+// ---------------------------------------------------------------- Streets for unnamed places
+// Places with no name on the map get "type · near <street>". The street comes
+// from OpenStreetMap's reverse geocoder, one request a second as its rules ask,
+// only for the first few unnamed places in view, and is cached on the device.
+let streetQueue = [];
+let streetBusy = false;
+let streetGen = 0;
+function queueStreet(p, first = false) {
+  if (streetQueue.some((x) => x.key === p.key)) return;
+  if (first) streetQueue.unshift(p); else streetQueue.push(p);
+  runStreetQueue();
+}
+async function runStreetQueue() {
+  if (streetBusy) return;
+  streetBusy = true;
+  const gen = streetGen;
+  while (streetQueue.length && gen === streetGen) {
+    const p = streetQueue.shift();
+    const l = lang();
+    if (cachedNearStreet(p, l) !== undefined) continue;
+    try {
+      await nearStreet(p, l);
+      if (gen !== streetGen) break;
+      applyStreet(p);
+    } catch { /* leave the plain type label */ }
+    await new Promise((r) => setTimeout(r, 1100));
+  }
+  streetBusy = false;
+  if (streetQueue.length && gen !== streetGen) runStreetQueue();
+}
+function applyStreet(p) {
+  const label = displayName(p, lang(), cachedNearStreet(p, lang()));
+  const card = document.querySelector(`.card[data-key="${CSS.escape(p.key)}"] .card-name`);
+  if (card) card.textContent = label;
+  markers.get(p.key)?.getElement()?.setAttribute('title', label);
+  if (state.selected?.key === p.key) {
+    const h = document.querySelector('#detail .d-name');
+    if (h) h.textContent = label;
+  }
+}
+function fillStreets(list) {
+  streetGen++;
+  streetQueue = [];
+  list.slice(0, 15)
+    .filter((p) => !placeName(p, lang()) && !placeStreet(p.tags, lang()) && cachedNearStreet(p, lang()) === undefined)
+    .slice(0, 8)
+    .forEach((p) => queueStreet(p));
+}
 
 // ---------------------------------------------------------------- Loading data
 function drawOrigin() {
@@ -548,7 +599,8 @@ function openDetail(p) {
     </div>
     <div class="detail-scroll">
       <span class="d-cat" style="--c:${p.category.color}">${icon(p.category.icon, 16, 2.4)}${esc(catLabel(p.category))}</span>
-      <h2 class="d-name" dir="auto">${esc(name || t('unnamed'))}</h2>
+      <h2 class="d-name" dir="auto">${esc(displayName(p, lang(), cachedNearStreet(p, lang())))}</h2>
+      ${name ? '' : `<p class="noname-note">${esc(t('unnamedNote'))}</p>`}
       <div class="d-meta"><strong>${esc(formatDistance(p.distance, t))}</strong>${openBadge(p.tags) ? `<span class="sep"></span>${openBadge(p.tags)}` : ''}${addr ? `<span class="sep"></span><span>${esc(addr)}</span>` : ''}</div>
       <div class="d-actions">
         <a class="act primary" href="${directionsUrl(p)}" target="_blank" rel="noopener">${icon('nav', 20)}<span>${esc(t('directions'))}</span></a>
@@ -581,6 +633,9 @@ function openDetail(p) {
   if (!isDesktop() && $('#sheet').dataset.state === 'collapsed') setSheet('peek');
   requestAnimationFrame(() => focusOn([p.lat, p.lon], Math.max(map.getZoom(), 16)));
   saveHash();
+  if (!name && !placeStreet(p.tags, lang()) && cachedNearStreet(p, lang()) === undefined) {
+    queueStreet(p, true);
+  }
 }
 
 function closeDetail(refocus = true) {
@@ -601,7 +656,7 @@ $('#detail').addEventListener('click', async (e) => {
   if (act === 'share' && state.selected) {
     const p = state.selected;
     const url = location.href;
-    const title = placeName(p, lang()) || catLabel(p.category);
+    const title = displayName(p, lang(), cachedNearStreet(p, lang()));
     try {
       if (navigator.share) await navigator.share({ title, text: `${title} · GarageGPS`, url });
       else { await navigator.clipboard.writeText(url); toast(t('copied')); }
