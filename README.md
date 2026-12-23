@@ -67,7 +67,7 @@ tests/                  Node tests for hours and data helpers
 
 ## Deploy
 
-GitHub Pages serves the `gh-pages` branch, which mirrors `master` (`.nojekyll` is included). To deploy: `git push origin master:gh-pages`.
+GitHub Pages serves the `gh-pages` branch, which mirrors `master` (`.nojekyll` is included). To deploy: run `scripts/bump-version.sh <next number>` so phones fetch the new files, commit, then `git push origin master:gh-pages`.
 
 ## Credits
 
