@@ -1,0 +1,54 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { toPlaces, placeServices, placeWebsite, distanceMeters, buildOverpassQuery, formatDistance } from '../assets/js/data.js';
+
+const origin = { lat: 30.0444, lon: 31.2357 };
+const t = (k) => ({ km: 'km', m: 'm' }[k] || k);
+
+test('distance is sane (Tahrir to Giza pyramids ~ 13 km)', () => {
+  const d = distanceMeters(30.0444, 31.2357, 29.9792, 31.1342);
+  assert.ok(d > 11000 && d < 14000, String(d));
+});
+
+test('places are sorted by distance, de-duplicated and need a known category', () => {
+  const els = [
+    { type: 'node', id: 1, lat: 30.06, lon: 31.24, tags: { shop: 'car_repair', name: 'Far' } },
+    { type: 'node', id: 2, lat: 30.045, lon: 31.236, tags: { amenity: 'fuel' } },
+    { type: 'node', id: 2, lat: 30.045, lon: 31.236, tags: { amenity: 'fuel' } },
+    { type: 'way', id: 3, center: { lat: 30.05, lon: 31.24 }, tags: { amenity: 'car_wash' } },
+    { type: 'node', id: 4, lat: 30.05, lon: 31.24, tags: { shop: 'bakery' } },
+    { type: 'node', id: 5, lat: 30.05, lon: 31.24 },
+  ];
+  const places = toPlaces(els, origin);
+  assert.deepEqual(places.map((p) => p.key), ['node/2', 'way/3', 'node/1']);
+});
+
+test('services only come from the map tags', () => {
+  const [p] = toPlaces([{ type: 'node', id: 9, lat: 30.05, lon: 31.24, tags: { shop: 'car_repair', 'service:vehicle:oil_change': 'yes', 'service:vehicle:brakes': 'yes', 'service:vehicle:glass': 'no' } }], origin);
+  assert.deepEqual(placeServices(p, 'en').services.sort(), ['Brakes', 'Oil change']);
+  const [bare] = toPlaces([{ type: 'node', id: 10, lat: 30.05, lon: 31.24, tags: { shop: 'car_repair' } }], origin);
+  assert.deepEqual(placeServices(bare, 'en').services, []);
+});
+
+test('fuel types are read from fuel:* tags', () => {
+  const [p] = toPlaces([{ type: 'node', id: 11, lat: 30.05, lon: 31.24, tags: { amenity: 'fuel', 'fuel:octane_92': 'yes', 'fuel:diesel': 'yes', 'fuel:octane_95': 'no' } }], origin);
+  assert.deepEqual(placeServices(p, 'en').fuels.sort(), ['92', 'Diesel']);
+});
+
+test('websites get a scheme and never become javascript: links', () => {
+  assert.equal(placeWebsite({ website: 'example.com' }), 'https://example.com');
+  assert.equal(placeWebsite({ website: 'javascript:alert(1)' }), 'https://javascript:alert(1)');
+  assert.equal(placeWebsite({}), null);
+});
+
+test('overpass query covers every category', () => {
+  const q = buildOverpassQuery(30, 31, 5000);
+  for (const s of ['car_repair', 'tyres', 'car_parts', 'car_wash', 'fuel', 'charging_station', 'parking']) assert.ok(q.includes(s), s);
+  assert.ok(q.includes('around:5000,30.000000,31.000000'));
+});
+
+test('distance formatting', () => {
+  assert.equal(formatDistance(234, t), '230 m');
+  assert.equal(formatDistance(1530, t), '1.5 km');
+  assert.equal(formatDistance(12400, t), '12 km');
+});
