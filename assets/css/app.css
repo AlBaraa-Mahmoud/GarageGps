@@ -175,7 +175,7 @@ button { cursor: pointer; }
 .card.is-active { background: var(--accent-soft); }
 .card-ico { flex: none; width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); }
 .card-main { flex: 1; min-width: 0; }
-.card-name { font-weight: 700; font-size: 15.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card-name { display: block; text-align: start; font-weight: 700; font-size: 15.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .card-name.unnamed { color: var(--ink-2); font-weight: 600; }
 .card-meta { display: flex; flex-wrap: wrap; gap: 4px 8px; margin-top: 3px; font-size: 13px; color: var(--ink-3); align-items: center; }
 .card-dist { flex: none; font-weight: 800; font-size: 14px; color: var(--ink); text-align: end; }

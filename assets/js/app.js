@@ -90,7 +90,7 @@ function renderStatic() {
   $('#radiusLabel').textContent = t('radius');
   $('#searchAreaBtn').innerHTML = `${icon('refresh', 16)}<span>${esc(t('searchArea'))}</span>`;
   $('#dataNote').textContent = t('dataNote');
-  $('#searchClear').setAttribute('aria-label', 'Clear');
+  $('#searchClear').setAttribute('aria-label', t('clear'));
   [...$('#radiusSelect').options].forEach((o) => { o.textContent = `${Number(o.value) / 1000} ${t('km')}`; });
   document.querySelectorAll('[data-icon]').forEach((el) => {
     if (!el.dataset.iconDone) { el.innerHTML = icon(el.dataset.icon, 20); el.dataset.iconDone = '1'; }
@@ -235,7 +235,7 @@ function renderList(list) {
     return `<li><button class="card ${state.selected?.key === p.key ? 'is-active' : ''}" type="button" data-key="${p.key}" style="--c:${p.category.color};--i:${Math.min(i, 14)}">
       <span class="card-ico">${icon(p.category.icon, 22)}</span>
       <span class="card-main">
-        <span class="card-name ${name ? '' : 'unnamed'}">${esc(shown)}</span>
+        <span class="card-name ${name ? '' : 'unnamed'}" dir="auto">${esc(shown)}</span>
         <span class="card-meta"><span>${esc(catLabel(p.category))}</span>${openBadge(p.tags)}${svc ? `<span class="sep"></span><span>${esc(svc)}</span>` : ''}</span>
       </span>
       <span class="card-dist">${esc(formatDistance(p.distance, t))}</span>
@@ -544,11 +544,11 @@ function openDetail(p) {
       <div class="handle" aria-hidden="true"></div>
       <button class="icon-btn back" type="button" data-act="back" aria-label="${esc(t('back'))}">${icon('back', 20)}</button>
       <span style="flex:1"></span>
-      <button class="icon-btn" type="button" data-act="close" aria-label="${esc(t('back'))}">${icon('close', 18)}</button>
+      <button class="icon-btn" type="button" data-act="close" aria-label="${esc(t('close'))}">${icon('close', 18)}</button>
     </div>
     <div class="detail-scroll">
       <span class="d-cat" style="--c:${p.category.color}">${icon(p.category.icon, 16, 2.4)}${esc(catLabel(p.category))}</span>
-      <h2 class="d-name">${esc(name || t('unnamed'))}</h2>
+      <h2 class="d-name" dir="auto">${esc(name || t('unnamed'))}</h2>
       <div class="d-meta"><strong>${esc(formatDistance(p.distance, t))}</strong>${openBadge(p.tags) ? `<span class="sep"></span>${openBadge(p.tags)}` : ''}${addr ? `<span class="sep"></span><span>${esc(addr)}</span>` : ''}</div>
       <div class="d-actions">
         <a class="act primary" href="${directionsUrl(p)}" target="_blank" rel="noopener">${icon('nav', 20)}<span>${esc(t('directions'))}</span></a>
